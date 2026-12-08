@@ -10,9 +10,10 @@ ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
 
 # -------------------------------------------------------------------------------------------------------------------- #
 /drone0/poseimu	geometry_msgs/msg/PoseWithCovarianceStamped	-> Estimated pose and covariance
-/drone0/odomimu	nav_msgs/msg/Odometry  -> Estimated pose, velocity, and covariance
-/drone0/pathimu	nav_msgs/msg/Path	   -> Estimated trajectory, OpenVINS processing camera images and IMU measurements
 /drone0/pathgt	nav_msgs/msg/Path	   -> Ground-truth trajectory, Reference data used to evaluate estimation accuracy
+
+/drone0/pathimu	nav_msgs/msg/Path	   -> Estimated trajectory, OpenVINS processing camera images and IMU measurements
+/drone0/odomimu	nav_msgs/msg/Odometry  -> Estimated pose, velocity, and covariance
 
 
 # -------------------------------------------------------------------------------------------------------------------- #
