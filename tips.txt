@@ -1,7 +1,6 @@
 colcon build --symlink-install \
   --packages-select as2_open_vins_isaac_sim
 
-
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
   namespace:=drone0
 
@@ -9,6 +8,18 @@ ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
   namespace:=drone0 \
   config_path:=/absolute/path/to/estimator_config.yaml
 
-/drone0/odomimu	nav_msgs/msg/Odometry  -> Estimated pose, velocity, and covariance
-/drone0/pathimu	nav_msgs/msg/Path	   -> Estimated trajectory
+# -------------------------------------------------------------------------------------------------------------------- #
 /drone0/poseimu	geometry_msgs/msg/PoseWithCovarianceStamped	-> Estimated pose and covariance
+/drone0/odomimu	nav_msgs/msg/Odometry  -> Estimated pose, velocity, and covariance
+/drone0/pathimu	nav_msgs/msg/Path	   -> Estimated trajectory, OpenVINS processing camera images and IMU measurements
+/drone0/pathgt	nav_msgs/msg/Path	   -> Ground-truth trajectory, Reference data used to evaluate estimation accuracy
+
+
+# -------------------------------------------------------------------------------------------------------------------- #
+Use /drone0/odomimu as the OpenVINS source for both PX4 and ArduPilot. It contains pose, velocity, and covariance as nav_msgs/msg/Odometry.
+
+Connection	Destination	Required conversion
+PX4 through ROS 2/uXRCE-DDS	/drone0/fmu/in/vehicle_visual_odometry	Convert to px4_msgs/msg/VehicleOdometry
+ArduPilot through MAVLink	MAVLink ODOMETRY message	Convert and transmit over the MAVLink connection
+Either autopilot through MAVROS	/mavros/odometry/out*	Provide odometry with correctly configured frames/TF
+
