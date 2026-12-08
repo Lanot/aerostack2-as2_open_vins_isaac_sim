@@ -1,0 +1,5 @@
+tmp/*
+rosbags/*
+.idea/
+config/custom_*.yaml
+__pycache__
