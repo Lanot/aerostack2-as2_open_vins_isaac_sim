@@ -1,2 +1,10 @@
 colcon build --symlink-install \
   --packages-select as2_open_vins_isaac_sim
+
+
+ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
+  namespace:=drone0
+
+ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
+  namespace:=drone1 \
+  config_path:=/absolute/path/to/estimator_config.yaml
