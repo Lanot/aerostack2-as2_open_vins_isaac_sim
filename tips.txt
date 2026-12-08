@@ -6,5 +6,9 @@ ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
   namespace:=drone0
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
-  namespace:=drone1 \
+  namespace:=drone0 \
   config_path:=/absolute/path/to/estimator_config.yaml
+
+/drone0/odomimu	nav_msgs/msg/Odometry  -> Estimated pose, velocity, and covariance
+/drone0/pathimu	nav_msgs/msg/Path	   -> Estimated trajectory
+/drone0/poseimu	geometry_msgs/msg/PoseWithCovarianceStamped	-> Estimated pose and covariance
