@@ -1,0 +1,2 @@
+colcon build --symlink-install \
+  --packages-select as2_open_vins_isaac_sim

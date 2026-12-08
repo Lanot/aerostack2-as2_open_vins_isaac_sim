@@ -1,21 +1,28 @@
 %YAML:1.0
 
 imu0:
-  T_i_b:
-    - [1.0, 0.0, 0.0, 0.0]
-    - [0.0, 1.0, 0.0, 0.0]
-    - [0.0, 0.0, 1.0, 0.0]
-    - [0.0, 0.0, 0.0, 1.0]
-  accelerometer_noise_density: 2.0000e-3  # [ m / s^2 / sqrt(Hz) ]   ( accel "white noise" )
-  accelerometer_random_walk: 3.0000e-3    # [ m / s^3 / sqrt(Hz) ].  ( accel bias diffusion )
-  gyroscope_noise_density: 1.6968e-04     # [ rad / s / sqrt(Hz) ]   ( gyro "white noise" )
-  gyroscope_random_walk: 1.9393e-05       # [ rad / s^2 / sqrt(Hz) ] ( gyro bias diffusion )
-  rostopic: /imu0
+  accelerometer_noise_density: 0.004                  # [ m / s^2 / sqrt(Hz) ]   ( accel "white noise" )
+  accelerometer_random_walk:   0.006                  # [ m / s^3 / sqrt(Hz) ].  ( accel bias diffusion )
+  gyroscope_noise_density:     0.0003393695767766752  # [ rad / s / sqrt(Hz) ]   ( gyro "white noise" )
+  gyroscope_random_walk:       3.878509448876288e-05  # [ rad / s^2 / sqrt(Hz) ] ( gyro bias diffusion )
+
+  rostopic: sensors/imu
+
   time_offset: 0.0
-  update_rate: 200.0
+  update_rate: 250.0
+
   # three different modes supported:
   # "calibrated" (same as "kalibr"), "kalibr", "rpng"
   model: "kalibr"
+
+  # T_i_b: reference body frame → IMU frame
+  T_i_b:
+    - [ 1.0, 0.0, 0.0, 0.0 ]
+    - [ 0.0, 1.0, 0.0, 0.0 ]
+    - [ 0.0, 0.0, 1.0, 0.0 ]
+    - [ 0.0, 0.0, 0.0, 1.0 ]
+
+  # Tw: gyroscope scale and axis imperfections
   # how to get from Kalibr imu.yaml result file:
   #   - Tw is imu0:gyroscopes:M:
   #   - R_IMUtoGYRO: is imu0:gyroscopes:C_gyro_i:
@@ -26,18 +33,28 @@ imu0:
     - [ 1.0, 0.0, 0.0 ]
     - [ 0.0, 1.0, 0.0 ]
     - [ 0.0, 0.0, 1.0 ]
+
+  # R_IMUtoGYRO: IMU frame → gyroscope frame. This 3 × 3 rotation matrix describes the orientation of the gyroscope’s
+  #  coordinate frame relative to the estimator’s reference IMU frame
   R_IMUtoGYRO:
     - [ 1.0, 0.0, 0.0 ]
     - [ 0.0, 1.0, 0.0 ]
     - [ 0.0, 0.0, 1.0 ]
+
+  # Ta: accelerometer scale and axis imperfections
   Ta:
     - [ 1.0, 0.0, 0.0 ]
     - [ 0.0, 1.0, 0.0 ]
     - [ 0.0, 0.0, 1.0 ]
+
+  # R_IMUtoACC: IMU frame → accelerometer frame/. This 3 × 3 rotation matrix describes the accelerometer
+  # frame’s orientation relative to the reference IMU fram
   R_IMUtoACC:
     - [ 1.0, 0.0, 0.0 ]
     - [ 0.0, 1.0, 0.0 ]
     - [ 0.0, 0.0, 1.0 ]
+
+  # Tg: acceleration sensitivity of the gyroscope
   Tg:
     - [ 0.0, 0.0, 0.0 ]
     - [ 0.0, 0.0, 0.0 ]
