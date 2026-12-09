@@ -17,6 +17,8 @@ setup(
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config', glob('config/*.yaml')),
 
+        ('share/' + package_name + '/config/rviz', glob('config/rviz/*.rviz')),
+
         # quad-iris
         ('share/' + package_name + '/config/quad-iris', glob('config/quad-iris/*.yaml')),
     ],

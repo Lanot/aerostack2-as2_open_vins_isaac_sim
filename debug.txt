@@ -1,7 +1,10 @@
+https://discuss.px4.io/t/publishing-vio-data-to-fmu-in-vehicle-visual-odometry-in-ros-2-python/45536
+https://docs.modalai.com/voxl-open-vins-pipes/
+
 colcon build --symlink-install \
   --packages-select as2_open_vins_isaac_sim
 
-ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0
+ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 rviz:=true
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 \
   config_path:=/absolute/path/to/estimator_config.yaml
@@ -38,8 +41,3 @@ ros2 topic echo /drone0/points_slam --field width
 ros2 topic echo /drone0/points_msckf --field width
 
 
-
-ros2 launch mono_vo mono_vo.launch.py namespace:=drone0 \
-  image_topic:=camera_nadir/color/image_raw \
-  info_topic:=camera_nadir/color/camera_info \
-  use_sim_time:=true launch_rviz:=true
