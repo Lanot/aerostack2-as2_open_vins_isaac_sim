@@ -152,7 +152,7 @@ Visualization Manager:
     - Alpha: 0.699999988079071
       Blocks: 3
       Class: rviz_satellite/AerialMap
-      Draw Behind: false
+      Draw Behind: true
       ENU Aligned Reference Frame: map
       Enabled: true
       Name: AerialMap
@@ -164,7 +164,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: ""
+        Value: "sensors/gps"
       Use Local Map:
         Meter per Pixel (Zoom 0): 0
         Origin CRS: ""
