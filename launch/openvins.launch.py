@@ -20,7 +20,7 @@ def replace_variable(match):
         raise RuntimeError(f'RViz config requires environment variable {name}')
     return os.environ[name]
 
-def _prepare_rviz_file(config_path):
+def _prepare_rviz_file(config_path, namespace):
     config_text = Path(config_path).read_text(encoding='utf-8')
 
     config_text = re.sub(
@@ -28,6 +28,8 @@ def _prepare_rviz_file(config_path):
         replace_variable,
         config_text,
     )
+
+    config_text = config_text.replace('{{NAMESPACE}}', namespace)
 
     with tempfile.NamedTemporaryFile(
         mode='w', encoding='utf-8', prefix='openvins-rviz-', suffix='.rviz',
@@ -45,7 +47,9 @@ def _prepare_rviz_file(config_path):
 def _launch_rviz(context):
     """Expand environment placeholders and launch RViz with a temporary config."""
     config_path = LaunchConfiguration('rviz_config').perform(context)
-    temporary_config = _prepare_rviz_file(config_path)
+    namespace = LaunchConfiguration('namespace').perform(context)
+
+    temporary_config = _prepare_rviz_file(config_path, namespace)
     rviz_tmp_config_path = Path(temporary_config.name)
     # ls -la /tmp/openvins-rviz*.rviz
 

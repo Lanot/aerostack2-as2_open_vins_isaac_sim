@@ -91,7 +91,7 @@ Visualization Manager:
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /{{NAMESPACE}}/odomimu
+        Value: odomimu
       Value: true
     - Alpha: 1
       Buffer Length: 1
@@ -119,7 +119,7 @@ Visualization Manager:
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /{{NAMESPACE}}/pathimu
+        Value: pathimu
       Value: true
     - Class: rviz_default_plugins/Image
       Enabled: true
@@ -147,7 +147,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /{{NAMESPACE}}/camera_nadir/color/image_raw
+        Value: camera_nadir/color/image_raw
       Value: true
     - Alpha: 0.699999988079071
       Blocks: 3
@@ -164,7 +164,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Best Effort
-        Value: "/{{NAMESPACE}}/sensors/gps"
+        Value: "sensors/gps"
       Use Local Map:
         Meter per Pixel (Zoom 0): 0
         Origin CRS: ""
@@ -197,14 +197,14 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /{{NAMESPACE}}/initialpose
+        Value: initialpose
     - Class: rviz_default_plugins/SetGoal
       Topic:
         Depth: 5
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /{{NAMESPACE}}/goal_pose
+        Value: goal_pose
     - Class: rviz_default_plugins/PublishPoint
       Single click: true
       Topic:
@@ -212,7 +212,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: /{{NAMESPACE}}/clicked_point
+        Value: clicked_point
   Transformation:
     Current:
       Class: rviz_default_plugins/TF
