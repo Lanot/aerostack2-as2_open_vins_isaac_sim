@@ -6,7 +6,9 @@ import re
 import tempfile
 
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction, RegisterEventHandler
+from launch.actions import (
+    DeclareLaunchArgument, ExecuteProcess, OpaqueFunction, RegisterEventHandler,
+)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit, OnShutdown
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
@@ -49,6 +51,22 @@ def _launch_rviz(context):
     config_path = LaunchConfiguration('rviz_config').perform(context)
     namespace = LaunchConfiguration('namespace').perform(context)
 
+    marker_namespace = namespace.strip('/')
+    marker_topic = f'/{marker_namespace}/marker' if marker_namespace else '/marker'
+
+    marker_publisher = ExecuteProcess(
+        cmd=[
+            'ros2', 'topic', 'pub', '--once',
+            '--wait-matching-subscriptions', '1',
+            marker_topic, 'visualization_msgs/msg/Marker',
+            '{header: {frame_id: imu}, ns: ' + marker_namespace + ', id: 0, type: 1, action: 0, '
+            'pose: {orientation: {w: 1.0}}, '
+            'scale: {x: 0.5, y: 0.5, z: 0.2}, '
+            'color: {r: 0.1, g: 0.9, b: 0.2, a: 1.0}, frame_locked: true}',
+        ],
+        output='screen',
+    )
+
     temporary_config = _prepare_rviz_file(config_path, namespace)
     rviz_tmp_config_path = Path(temporary_config.name)
     # ls -la /tmp/openvins-rviz*.rviz
@@ -79,6 +97,7 @@ def _launch_rviz(context):
             on_exit=[OpaqueFunction(function=cleanup_config)],
         )),
         rviz_node,
+        marker_publisher,
     ]
 
 
