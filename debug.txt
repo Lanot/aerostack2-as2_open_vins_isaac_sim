@@ -26,6 +26,11 @@ ArduPilot through MAVLink	MAVLink ODOMETRY message	Convert and transmit over the
 Either autopilot through MAVROS	/mavros/odometry/out*	Provide odometry with correctly configured frames/TF
 
 
+RVIZ Satellite: https://github.com/nobleo/rviz_satellite
+OpenStreetMap: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+TomTom: https://api.tomtom.com/map/1/tile/basic/main/{z}/{x}/{y}.png?tileSize=512&key=[TOKEN]
+Mapbox: https://api.mapbox.com/styles/v1/mapbox/satellite-v9/tiles/256/{z}/{x}/{y}?access_token=[TOKEN]
+
 ros2 run rviz2 rviz2 --ros-args \
   -r __ns:=/drone0 \
   -p use_sim_time:=true

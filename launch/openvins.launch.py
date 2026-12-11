@@ -1,12 +1,81 @@
 """Launch OpenVINS with a vehicle namespace and native estimator configuration."""
 
+import os
+from pathlib import Path
+import re
+import tempfile
+
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, OpaqueFunction, RegisterEventHandler
 from launch.conditions import IfCondition
+from launch.event_handlers import OnProcessExit, OnShutdown
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+
+def replace_variable(match):
+    name = match.group(1) or match.group(2)
+    if name not in os.environ:
+        raise RuntimeError(f'RViz config requires environment variable {name}')
+    return os.environ[name]
+
+def _prepare_rviz_file(config_path):
+    config_text = Path(config_path).read_text(encoding='utf-8')
+
+    config_text = re.sub(
+        r'\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))',
+        replace_variable,
+        config_text,
+    )
+
+    with tempfile.NamedTemporaryFile(
+        mode='w', encoding='utf-8', prefix='openvins-rviz-', suffix='.rviz',
+        dir='/tmp', delete=False,
+    ) as tmp_config_file:
+        tmp_path = Path(tmp_config_file.name)
+        try:
+            tmp_config_file.write(config_text)
+
+            return tmp_config_file
+        except Exception:
+            tmp_path.unlink(missing_ok=True)
+            raise
+
+def _launch_rviz(context):
+    """Expand environment placeholders and launch RViz with a temporary config."""
+    config_path = LaunchConfiguration('rviz_config').perform(context)
+    temporary_config = _prepare_rviz_file(config_path)
+    rviz_tmp_config_path = Path(temporary_config.name)
+    # ls -la /tmp/openvins-rviz*.rviz
+
+    def cleanup_config(_context):
+        rviz_tmp_config_path.unlink(missing_ok=True)
+        return []
+
+    rviz_node = Node(
+        package='rviz2',
+        executable='rviz2',
+        name='rviz2',
+        namespace=LaunchConfiguration('namespace'),
+        output='screen',
+        arguments=['-d', str(rviz_tmp_config_path)],
+        parameters=[{
+            'use_sim_time': ParameterValue(
+                LaunchConfiguration('use_sim_time'), value_type=bool,
+            ),
+        }],
+    )
+    return [
+        RegisterEventHandler(OnShutdown(
+            on_shutdown=[OpaqueFunction(function=cleanup_config)],
+        )),
+        RegisterEventHandler(OnProcessExit(
+            target_action=rviz_node,
+            on_exit=[OpaqueFunction(function=cleanup_config)],
+        )),
+        rviz_node,
+    ]
 
 
 def generate_launch_description():
@@ -46,6 +115,11 @@ def generate_launch_description():
             default_value='false',
             description='Launch RViz with the packaged default configuration.',
         ),
+        DeclareLaunchArgument(
+            'rviz_config',
+            default_value=default_rviz_config,
+            description='RViz config whose environment variables are expanded into /tmp.',
+        ),
         Node(
             package='ov_msckf',
             executable='run_subscribe_msckf',
@@ -63,18 +137,8 @@ def generate_launch_description():
                 ),
             }],
         ),
-        Node(
-            package='rviz2',
-            executable='rviz2',
-            name='rviz2',
-            namespace=LaunchConfiguration('namespace'),
-            output='screen',
-            arguments=['-d', default_rviz_config],
-            parameters=[{
-                'use_sim_time': ParameterValue(
-                    LaunchConfiguration('use_sim_time'), value_type=bool,
-                ),
-            }],
+        OpaqueFunction(
+            function=_launch_rviz,
             condition=IfCondition(LaunchConfiguration('rviz')),
         ),
     ])
