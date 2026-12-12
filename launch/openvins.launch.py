@@ -54,12 +54,17 @@ def _launch_rviz(context):
     marker_namespace = namespace.strip('/')
     marker_topic = f'/{marker_namespace}/marker' if marker_namespace else '/marker'
 
+    # Keep publishing so late subscribers and restarted RViz receive the marker.
+    # Leave the timestamp at zero to use the latest TF; frame_locked follows imu.
     marker_publisher = ExecuteProcess(
         cmd=[
-            'ros2', 'topic', 'pub', '--once',
-            '--wait-matching-subscriptions', '1',
+            'ros2', 'topic', 'pub', '--rate', '1', '--print', '0',
+            '--wait-matching-subscriptions', '0',
+            '--qos-reliability', 'reliable',
+            '--qos-durability', 'transient_local',
+            '--qos-depth', '1',
             marker_topic, 'visualization_msgs/msg/Marker',
-            '{header: {frame_id: imu}, ns: ' + marker_namespace + ', id: 0, type: 1, action: 0, '
+            '{header: {frame_id: imu}, ns: "' + marker_namespace + '", id: 0, type: 1, action: 0, '
             'pose: {orientation: {w: 1.0}}, '
             'scale: {x: 0.5, y: 0.5, z: 0.2}, '
             'color: {r: 0.1, g: 0.9, b: 0.2, a: 1.0}, frame_locked: true}',
