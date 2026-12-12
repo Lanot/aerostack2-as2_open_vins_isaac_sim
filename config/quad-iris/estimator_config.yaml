@@ -27,12 +27,15 @@ feat_rep_aruco: "ANCHORED_MSCKF_INVERSE_DEPTH"
 
 # zero velocity update parameters we can use
 # we support either IMU-based or disparity detection.
-try_zupt: false           # Creates and enables the stationary updater.
+
+ # This allows initialization without waiting for an acceleration trigger. The drone must still be stationary, with stable camera features.
+try_zupt: false    # Creates and enables the stationary updater.
+zupt_only_at_beginning: false
+
 zupt_chi2_multipler:    0 # set to 0 for only disp-based
 zupt_max_velocity:      0.5
 zupt_noise_multiplier:  20
 zupt_max_disparity:     0.5 # set to 0 for only imu-based
-zupt_only_at_beginning: false
 
 # ==================================================================
 # ==================================================================
