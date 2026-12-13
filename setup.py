@@ -20,6 +20,7 @@ setup(
         ('share/' + package_name + '/config/rviz', glob('config/rviz/*.rviz')),
 
         # quad-iris
+        ('share/' + package_name + '/meshes', glob('meshes/*.dae')),
         ('share/' + package_name + '/config/quad-iris', glob('config/quad-iris/*.yaml')),
     ],
     install_requires=['setuptools'],

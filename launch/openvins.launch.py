@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import json
 
 from launch import LaunchDescription
 from launch.actions import (
@@ -15,6 +16,12 @@ from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 from launch_ros.substitutions import FindPackageShare
+
+# https://github.com/ethz-asl/rotors_simulator/tree/master/rotors_description/meshes
+QUAD_MESH_RESOURCE = 'package://as2_open_vins_isaac_sim/meshes/iris.dae'
+
+# Alternatively:
+# QUAD_MESH_RESOURCE = 'file:///absolute/path/to/iris.dae'
 
 def replace_variable(match):
     name = match.group(1) or match.group(2)
@@ -46,53 +53,79 @@ def _prepare_rviz_file(config_path, namespace):
             tmp_path.unlink(missing_ok=True)
             raise
 
-def _launch_rviz(context):
-    """Expand environment placeholders and launch RViz with a temporary config."""
-    config_path = LaunchConfiguration('rviz_config').perform(context)
-    namespace = LaunchConfiguration('namespace').perform(context)
-
-    marker_namespace = namespace.strip('/')
-    marker_topic = f'/{marker_namespace}/marker' if marker_namespace else '/marker'
-
-    # Keep publishing so late subscribers and restarted RViz receive the marker.
-    # Leave the timestamp at zero to use the latest TF; frame_locked follows imu.
-    marker_publisher = ExecuteProcess(
-        cmd=[
-            'ros2', 'topic', 'pub', '--rate', '1', '--print', '0',
-            '--wait-matching-subscriptions', '0',
-            '--qos-reliability', 'reliable',
-            '--qos-durability', 'transient_local',
-            '--qos-depth', '1',
-            marker_topic, 'visualization_msgs/msg/Marker',
-            '{header: {frame_id: imu}, ns: "' + marker_namespace + '", id: 0, type: 1, action: 0, '
-            'pose: {orientation: {w: 1.0}}, '
-            'scale: {x: 0.5, y: 0.5, z: 0.2}, '
-            'color: {r: 0.1, g: 0.9, b: 0.2, a: 1.0}, frame_locked: true}',
-        ],
-        output='screen',
-    )
-
-    temporary_config = _prepare_rviz_file(config_path, namespace)
-    rviz_tmp_config_path = Path(temporary_config.name)
-    # ls -la /tmp/openvins-rviz*.rviz
-
-    def cleanup_config(_context):
-        rviz_tmp_config_path.unlink(missing_ok=True)
-        return []
-
-    rviz_node = Node(
+def _prepare_rviz_node(config_path):
+    return Node(
         package='rviz2',
         executable='rviz2',
         name='rviz2',
         namespace=LaunchConfiguration('namespace'),
         output='screen',
-        arguments=['-d', str(rviz_tmp_config_path)],
+        arguments=['-d', str(config_path)],
         parameters=[{
             'use_sim_time': ParameterValue(
                 LaunchConfiguration('use_sim_time'), value_type=bool,
             ),
         }],
     )
+
+def _prepare_marker_publisher(namespace):
+    marker_namespace = namespace.strip('/')
+    marker_topic = f'/{marker_namespace}/marker' if marker_namespace else '/marker'
+
+    marker_message = {
+        'header': {
+            'frame_id': 'imu',
+            'stamp': {'sec': 0, 'nanosec': 0},
+        },
+        'ns': marker_namespace,
+        'id': 0,
+        'type': 10,  # Marker.MESH_RESOURCE
+        'action': 0,  # Marker.ADD
+        'mesh_resource': QUAD_MESH_RESOURCE,
+        'mesh_use_embedded_materials': True,
+        'pose': {
+            'position': {'x': 0.0, 'y': 0.0, 'z': 0.0},
+            'orientation': {'x': 0.0, 'y': 0.0, 'z': 0.0, 'w': 1.0},
+        },
+        # Multipliers: preserve the dimensions defined in the mesh.
+        'scale': {'x': 1.0, 'y': 1.0, 'z': 1.0},
+        'color': {'r': 1.0, 'g': 1.0, 'b': 1.0, 'a': 1.0},
+        'frame_locked': True,
+        'lifetime': {'sec': 0, 'nanosec': 0},
+    }
+
+    # Publish repeatedly so late subscribers and restarted RViz receive the mesh.
+    # A zero timestamp uses the latest TF; frame_locked follows the imu frame.
+    return ExecuteProcess(
+        cmd=[
+            'ros2', 'topic', 'pub', '--rate', '1', '--print', '0',
+            '--wait-matching-subscriptions', '0',
+            '--qos-reliability', 'reliable',
+            '--qos-durability', 'transient_local',
+            '--qos-depth', '1',
+            marker_topic,
+            'visualization_msgs/msg/Marker',
+            json.dumps(marker_message),
+        ],
+        output='screen',
+    )
+
+def _launch_rviz(context):
+    """Expand environment placeholders and launch RViz with a temporary config."""
+    config_path = LaunchConfiguration('rviz_config').perform(context)
+    namespace = LaunchConfiguration('namespace').perform(context)
+
+    temporary_config = _prepare_rviz_file(config_path, namespace)
+    # ls -la /tmp/openvins-rviz*.rviz
+    rviz_tmp_config_path = Path(temporary_config.name)
+
+    def cleanup_config(_context):
+        rviz_tmp_config_path.unlink(missing_ok=True)
+        return []
+
+    rviz_node = _prepare_rviz_node(rviz_tmp_config_path)
+    marker_publisher = _prepare_marker_publisher(namespace)
+
     return [
         RegisterEventHandler(OnShutdown(
             on_shutdown=[OpaqueFunction(function=cleanup_config)],
