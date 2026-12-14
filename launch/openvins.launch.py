@@ -145,6 +145,7 @@ def generate_launch_description():
         FindPackageShare('as2_open_vins_isaac_sim'),
         'config',
         'quad-iris',
+        'mono',
         'estimator_config.yaml',
     ])
 
