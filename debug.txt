@@ -37,13 +37,18 @@ ros2 run rviz2 rviz2 --ros-args \
   -p use_sim_time:=true
 
 
-ros2 run rqt_image_view rqt_image_view
+ros2 run rqt_image_view rqt_image_view --use-sim-time
 
 Select /drone0/trackhist and inspect persistent feature tracks.
 Then observe:
 ros2 param get /drone0/openvins config_path
 
-ros2 topic echo /drone0/points_slam --field width
-ros2 topic echo /drone0/points_msckf --field width
+ros2 topic echo /drone0/points_slam --field width --use-sim-time
+ros2 topic echo /drone0/points_msckf --field width --use-sim-time
 
 
+PX4 Gyro + Accel combined
+ros2 topic hz /drone0/fmu/out/sensor_combined --use-sim-time
+
+Custom Gyro + Accel combined
+ros2 topic hz /drone0/slam/in/imu--use-sim-time
