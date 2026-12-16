@@ -51,4 +51,4 @@ PX4 Gyro + Accel combined
 ros2 topic hz /drone0/fmu/out/sensor_combined --use-sim-time
 
 Custom Gyro + Accel combined
-ros2 topic hz /drone0/bridge/out/imu--use-sim-time
+ros2 topic hz /drone0/bridge/out/imu --use-sim-time
