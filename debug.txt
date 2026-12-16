@@ -36,6 +36,7 @@ ros2 run rviz2 rviz2 --ros-args \
   -r __ns:=/drone0 \
   -p use_sim_time:=true
 
+ros2 param get /drone0/openvins use_sim_time
 
 ros2 run rqt_image_view rqt_image_view --use-sim-time
 
