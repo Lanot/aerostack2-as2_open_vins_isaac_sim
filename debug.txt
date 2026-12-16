@@ -2,7 +2,7 @@ https://discuss.px4.io/t/publishing-vio-data-to-fmu-in-vehicle-visual-odometry-i
 https://docs.modalai.com/voxl-open-vins-pipes/
 
 colcon build --symlink-install \
-  --packages-select as2_open_vins_isaac_sim
+  --packages-select as2_open_vins_isaac_sim project_pegasus_isaac_sim
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 rviz:=true use_sim_time:=true
 
@@ -51,4 +51,4 @@ PX4 Gyro + Accel combined
 ros2 topic hz /drone0/fmu/out/sensor_combined --use-sim-time
 
 Custom Gyro + Accel combined
-ros2 topic hz /drone0/fmu/filtered/imu--use-sim-time
+ros2 topic hz /drone0/bridge/out/imu--use-sim-time
