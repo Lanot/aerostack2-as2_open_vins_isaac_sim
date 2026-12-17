@@ -37,6 +37,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'gps_to_tf = as2_open_vins_isaac_sim.gps_to_tf:main',
         ],
     },
 )

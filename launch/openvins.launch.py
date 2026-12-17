@@ -68,13 +68,13 @@ def _prepare_rviz_node(config_path):
         }],
     )
 
-def _prepare_marker_publisher(namespace):
+def _prepare_marker_publisher(namespace, name, frame_id):
     marker_namespace = namespace.strip('/')
-    marker_topic = f'/{marker_namespace}/marker' if marker_namespace else '/marker'
+    marker_topic = f'/{marker_namespace}/{name}' if marker_namespace else f'/{name}'
 
     marker_message = {
         'header': {
-            'frame_id': 'imu',
+            'frame_id': frame_id,
             'stamp': {'sec': 0, 'nanosec': 0},
         },
         'ns': marker_namespace,
@@ -124,7 +124,10 @@ def _launch_rviz(context):
         return []
 
     rviz_node = _prepare_rviz_node(rviz_tmp_config_path)
-    marker_publisher = _prepare_marker_publisher(namespace)
+    marker_odom_publisher = _prepare_marker_publisher(namespace, 'marker_odom', 'imu')
+
+    gps_frame_id = f"{namespace.strip('/')}/gps_link".lstrip('/')
+    marker_gps_publisher = _prepare_marker_publisher(namespace, 'marker_gps', gps_frame_id)
 
     return [
         RegisterEventHandler(OnShutdown(
@@ -135,7 +138,8 @@ def _launch_rviz(context):
             on_exit=[OpaqueFunction(function=cleanup_config)],
         )),
         rviz_node,
-        marker_publisher,
+        marker_odom_publisher,
+        marker_gps_publisher,
     ]
 
 
@@ -181,6 +185,24 @@ def generate_launch_description():
             'rviz_config',
             default_value=default_rviz_config,
             description='RViz config whose environment variables are expanded into /tmp.',
+        ),
+        DeclareLaunchArgument(
+            'gps',
+            default_value='true',
+            description='Publish GPS ENU TF and path_gps from sensors/gps.',
+        ),
+        Node(
+            package='as2_open_vins_isaac_sim',
+            executable='gps_to_tf',
+            name='gps_to_tf',
+            namespace=LaunchConfiguration('namespace'),
+            condition=IfCondition(LaunchConfiguration('gps')),
+            output='screen',
+            parameters=[{
+                'use_sim_time': ParameterValue(
+                    LaunchConfiguration('use_sim_time'), value_type=bool,
+                ),
+            }],
         ),
         Node(
             package='ov_msckf',

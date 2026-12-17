@@ -179,7 +179,7 @@ Visualization Manager:
       Zoom: 19
     - Class: rviz_default_plugins/Marker
       Enabled: true
-      Name: Marker
+      Name: Marker_Odom
       Namespaces:
         {}
       Topic:
@@ -188,7 +188,40 @@ Visualization Manager:
         Filter size: 10
         History Policy: Keep Last
         Reliability Policy: Reliable
-        Value: "marker"
+        Value: "marker_odom"
+      Value: true
+    - Class: rviz_default_plugins/Marker
+      Enabled: true
+      Name: Marker_GPS
+      Namespaces: {}
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: "marker_gps"
+      Value: true
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz_default_plugins/Path
+      Color: 0; 170; 255
+      Enabled: true
+      Line Style: Lines
+      Line Width: 0.05
+      Name: Path_GPS
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Style: None
+      Topic:
+        Depth: 1
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: "path_gps"
       Value: true
   Enabled: true
   Global Options:
