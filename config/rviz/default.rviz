@@ -152,14 +152,14 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: camera_nadir/color/image_raw
       Value: true
-    - Alpha: 0.699999988079071
+    - Alpha: 1
       Blocks: 3
       Class: rviz_satellite/AerialMap
       Draw Behind: true
-      ENU Aligned Reference Frame: map
+      ENU Aligned Reference Frame: map_ned
       Enabled: true
       Name: AerialMap
-      Object URI: https://tile.openstreetmap.org/{z}/{x}/{y}.png
+      Object URI: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}&scale=1"
       TF tolerance: 0.10000000149011612
       Timeout: 3
       Topic:
@@ -176,7 +176,7 @@ Visualization Manager:
         Value: false
       Value: true
       Visualize in UTM Frame: false
-      Zoom: 16
+      Zoom: 19
     - Class: rviz_default_plugins/Marker
       Enabled: true
       Name: Marker

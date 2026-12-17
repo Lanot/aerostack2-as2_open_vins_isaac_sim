@@ -71,10 +71,10 @@ cam0:
   # Camera looking 90° downward
   T_imu_cam:
     #   Rotation [3x3]  Translation [1x3]
-    - [ 0.0, 1.0, 0.0,  0.30]
-    - [-1.0, 0.0, 0.0, -0.05]
-    - [ 0.0, 0.0, 1.0,  0.10]
-    - [ 0.0, 0.0, 0.0,  1.0 ] # Homogeneous-transform convention [3x1] + 1
+    - [ 0.0, 1.0, 0.0,  0.30  ]
+    - [-1.0, 0.0, 0.0, -0.05  ]
+    - [ 0.0, 0.0, 1.0,  0.025 ]
+    - [ 0.0, 0.0, 0.0,  1.0   ] # Homogeneous-transform convention [3x1] + 1
 
   # Camera looking 30° downward
   #T_imu_cam:
