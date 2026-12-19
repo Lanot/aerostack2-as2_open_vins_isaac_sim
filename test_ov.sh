@@ -1,16 +1,5 @@
 #!/bin/bash
 
-autopilot="${1:-}"
-
-case "$autopilot" in
-    px4|ardupilot) ;;
-    *)
-        printf 'Invalid autopilot: "%s". Expected px4 or ardupilot.\n' "$type" >&2
-        exit 1
-        ;;
-esac
-
-
 config_path="/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/stereo/estimator_config.yaml"
 
 echo
