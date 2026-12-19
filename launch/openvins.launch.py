@@ -215,7 +215,7 @@ def _launch_tf(context):
             '--z', '0',
             '--roll', '0',
             '--pitch', '0',
-            '--yaw', '0',
+            '--yaw', '3.141592653589793',  # radians: 180°
         ],
         parameters=[{
             'use_sim_time': ParameterValue(
