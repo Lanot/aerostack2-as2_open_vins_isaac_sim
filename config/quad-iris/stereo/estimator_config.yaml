@@ -1,6 +1,7 @@
 %YAML:1.0
 
-# ArduPilot/MAVROS profile: bridge/fmu/out/imu carries body FLU samples.
+# Stereo: ArduPilot/MAVROS profile: bridge/fmu/out/imu carries body FLU samples.
+# Stereo: PX4 profile: bridge/fmu/out/imu carries body FRD samples.
 
 # Rig: stereo_camera_nadir, body FLU position [0.30, 0.05, -0.025],
 # intrinsic ZYX orientation [0, 90, 0] deg, 0.10 m baseline, 640x480 at 25 Hz.
@@ -132,4 +133,5 @@ use_mask: false
 # imu and camera spacial-temporal
 # imu config should also have the correct noise values
 relative_config_imu: "kalibr_imu_chain.yaml"
-relative_config_imucam: "kalibr_imucam_chain_ardupilot.yaml"
+relative_config_imucam: "kalibr_imucam_chain_px4.yaml"
+

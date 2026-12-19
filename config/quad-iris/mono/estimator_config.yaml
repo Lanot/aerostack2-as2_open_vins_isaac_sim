@@ -1,5 +1,8 @@
 %YAML:1.0
-# Mono px4 profile: bridge/fmu/out/imu carries body FRD samples.
+
+# Mono: ArduPilot/MAVROS profile: bridge/fmu/out/imu carries body FLU samples.
+# Mono: PX4 profile: bridge/fmu/out/imu carries body FRD samples.
+
 # Camera: camera_nadir from project_pegasus_isaac_sim/config/world.yaml.
 # Corrected camera quaternion ordering; ZYX mount [0, 90, 0] degrees in body FLU.
 # Keep this profile paired with its matching camera-IMU extrinsics.

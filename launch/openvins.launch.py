@@ -29,29 +29,37 @@ def replace_variable(match):
         raise RuntimeError(f'RViz config requires environment variable {name}')
     return os.environ[name]
 
-def _prepare_rviz_file(config_path, namespace):
-    config_text = Path(config_path).read_text(encoding='utf-8')
 
-    config_text = re.sub(
+def _prepare_tmp_config_file(filename, context):
+    namespace = LaunchConfiguration('namespace').perform(context)
+    autopilot = LaunchConfiguration('autopilot').perform(context)
+    dirname = os.path.dirname(filename)
+
+    contents = Path(filename).read_text(encoding='utf-8')
+
+    contents = re.sub(
         r'\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))',
         replace_variable,
-        config_text,
+        contents,
     )
 
-    config_text = config_text.replace('{{NAMESPACE}}', namespace)
+    contents = contents.replace('{{NAMESPACE}}', namespace)
+    contents = contents.replace('{{AUTOPILOT}}', autopilot)
+    contents = contents.replace('{{DIR}}', dirname)
 
     with tempfile.NamedTemporaryFile(
-        mode='w', encoding='utf-8', prefix='openvins-rviz-', suffix='.rviz',
+        mode='w', encoding='utf-8', prefix='openvins-', suffix='.rviz',
         dir='/tmp', delete=False,
-    ) as tmp_config_file:
-        tmp_path = Path(tmp_config_file.name)
+    ) as tmp_file:
+        tmp_path = Path(tmp_file.name)
         try:
-            tmp_config_file.write(config_text)
+            tmp_file.write(contents)
 
-            return tmp_config_file
+            return tmp_file
         except Exception:
             tmp_path.unlink(missing_ok=True)
             raise
+
 
 def _prepare_rviz_node(config_path):
     return Node(
@@ -67,6 +75,7 @@ def _prepare_rviz_node(config_path):
             ),
         }],
     )
+
 
 def _prepare_marker_publisher(namespace, name, frame_id):
     marker_namespace = namespace.strip('/')
@@ -110,13 +119,15 @@ def _prepare_marker_publisher(namespace, name, frame_id):
         output='screen',
     )
 
+
 def _launch_rviz(context):
     """Expand environment placeholders and launch RViz with a temporary config."""
     config_path = LaunchConfiguration('rviz_config').perform(context)
     namespace = LaunchConfiguration('namespace').perform(context)
 
-    temporary_config = _prepare_rviz_file(config_path, namespace)
-    # ls -la /tmp/openvins-rviz*.rviz
+    temporary_config = _prepare_tmp_config_file(config_path, context)
+
+    # ls -la /tmp/openvins-*.rviz
     rviz_tmp_config_path = Path(temporary_config.name)
 
     def cleanup_config(_context):
@@ -137,13 +148,66 @@ def _launch_rviz(context):
             target_action=rviz_node,
             on_exit=[OpaqueFunction(function=cleanup_config)],
         )),
+
         rviz_node,
+
         marker_odom_publisher,
         marker_gps_publisher,
     ]
 
 
+def _launch_ov_msckf(context):
+    config_path = LaunchConfiguration('config_path').perform(context)
+
+    # temporary_ov_msckf_config = _prepare_tmp_config_file(config_path, context)
+    #
+    # # ls -la /tmp/openvins-*.rviz
+    # ov_msckf_config_path = Path(temporary_ov_msckf_config.name)
+    #
+    # def cleanup_ov_msckf_config(_context):
+    #     ov_msckf_config_path.unlink(missing_ok=True)
+    #     return []
+
+    ov_msckf_node = Node(
+        package='ov_msckf',
+        executable='run_subscribe_msckf',
+        name='openvins',
+        namespace=LaunchConfiguration('namespace'),
+        output='screen',
+        # OpenVINS reads its own OpenCV YAML through config_path. It is not
+        # a ROS parameter-file YAML; camera count and stereo mode stay in it.
+        parameters=[{
+            #'config_path': ParameterValue(str(ov_msckf_config_path)),
+            'config_path': ParameterValue(
+                LaunchConfiguration('config_path'), value_type=str,
+            ),
+            'use_sim_time': ParameterValue(
+                LaunchConfiguration('use_sim_time'), value_type=bool,
+            ),
+        }],
+    )
+
+    return [
+        # RegisterEventHandler(OnShutdown(
+        #     on_shutdown=[OpaqueFunction(function=cleanup_ov_msckf_config)],
+        # )),
+        # RegisterEventHandler(OnProcessExit(
+        #     target_action=ov_msckf_node,
+        #     on_exit=[OpaqueFunction(function=cleanup_ov_msckf_config)],
+        # )),
+
+        ov_msckf_node,
+    ]
+
+
 def generate_launch_description():
+    default_rviz_config = PathJoinSubstitution([
+        FindPackageShare('as2_open_vins_isaac_sim'),
+        'config',
+        'rviz',
+        'default.rviz',
+    ])
+
     """Declare CLI arguments and start OpenVINS with optional RViz."""
     default_ov_config = PathJoinSubstitution([
         FindPackageShare('as2_open_vins_isaac_sim'),
@@ -153,14 +217,15 @@ def generate_launch_description():
         'estimator_config_px4.yaml',
     ])
 
-    default_rviz_config = PathJoinSubstitution([
-        FindPackageShare('as2_open_vins_isaac_sim'),
-        'config',
-        'rviz',
-        'default.rviz',
-    ])
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'autopilot',
+            default_value='px4',
+            description='Autopilot type',
+            choices=['px4', 'ardupilot']
+        ),
+
         DeclareLaunchArgument(
             'namespace',
             default_value='drone0',
@@ -176,6 +241,8 @@ def generate_launch_description():
             default_value='true',
             description='Use the simulator /clock for the ROS node clock.',
         ),
+
+        # ----------------------------------------------------------------- #
         DeclareLaunchArgument(
             'rviz',
             default_value='false',
@@ -186,40 +253,30 @@ def generate_launch_description():
             default_value=default_rviz_config,
             description='RViz config whose environment variables are expanded into /tmp.',
         ),
-        DeclareLaunchArgument(
-            'gps',
-            default_value='false',
-            description='Publish GPS ENU TF and path_gps from sensors/gps.',
-        ),
-        Node(
-            package='as2_open_vins_isaac_sim',
-            executable='gps_to_tf',
-            name='gps_to_tf',
-            namespace=LaunchConfiguration('namespace'),
-            condition=IfCondition(LaunchConfiguration('gps')),
-            output='screen',
-            parameters=[{
-                'use_sim_time': ParameterValue(
-                    LaunchConfiguration('use_sim_time'), value_type=bool,
-                ),
-            }],
-        ),
-        Node(
-            package='ov_msckf',
-            executable='run_subscribe_msckf',
-            name='openvins',
-            namespace=LaunchConfiguration('namespace'),
-            output='screen',
-            # OpenVINS reads its own OpenCV YAML through config_path. It is not
-            # a ROS parameter-file YAML; camera count and stereo mode stay in it.
-            parameters=[{
-                'config_path': ParameterValue(
-                    LaunchConfiguration('config_path'), value_type=str,
-                ),
-                'use_sim_time': ParameterValue(
-                    LaunchConfiguration('use_sim_time'), value_type=bool,
-                ),
-            }],
+
+        # ----------------------------------------------------------------- #
+        # DeclareLaunchArgument(
+        #     'gps',
+        #     default_value='false',
+        #     description='Publish GPS ENU TF and path_gps from sensors/gps.',
+        # ),
+        # Node(
+        #     package='as2_open_vins_isaac_sim',
+        #     executable='gps_to_tf',
+        #     name='gps_to_tf',
+        #     namespace=LaunchConfiguration('namespace'),
+        #     condition=IfCondition(LaunchConfiguration('gps')),
+        #     output='screen',
+        #     parameters=[{
+        #         'use_sim_time': ParameterValue(
+        #             LaunchConfiguration('use_sim_time'), value_type=bool,
+        #         ),
+        #     }],
+        # ),
+
+        # ----------------------------------------------------------------- #
+        OpaqueFunction(
+            function=_launch_ov_msckf,
         ),
         OpaqueFunction(
             function=_launch_rviz,
