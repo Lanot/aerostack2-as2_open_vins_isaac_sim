@@ -199,6 +199,34 @@ def _launch_ov_msckf(context):
         ov_msckf_node,
     ]
 
+# Hot-Fix for AS2 + OpenVins -> RVIZ and /drone0/pathimu
+def _launch_tf(context):
+    namespace = LaunchConfiguration('namespace').perform(context)
+
+    static_tf_node = Node(
+        package='tf2_ros',
+        executable='static_transform_publisher',
+        name='map_global_tf',  # Equivalent to -r __node:=map_global_tf
+        arguments=[
+            '--frame-id', f'{namespace}/map',
+            '--child-frame-id', 'global',
+            '--x', '0',
+            '--y', '0',
+            '--z', '0',
+            '--roll', '0',
+            '--pitch', '0',
+            '--yaw', '0',
+        ],
+        parameters=[{
+            'use_sim_time': ParameterValue(
+                LaunchConfiguration('use_sim_time'), value_type=bool,
+            ),
+        }],
+        output='screen',
+    )
+
+    return [static_tf_node]
+
 
 def generate_launch_description():
     default_rviz_config = PathJoinSubstitution([
@@ -277,6 +305,9 @@ def generate_launch_description():
         # ----------------------------------------------------------------- #
         OpaqueFunction(
             function=_launch_ov_msckf,
+        ),
+        OpaqueFunction(
+            function=_launch_tf,
         ),
         OpaqueFunction(
             function=_launch_rviz,
