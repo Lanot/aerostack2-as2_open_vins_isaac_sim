@@ -1,0 +1,30 @@
+%YAML:1.0
+# ArduPilot/MAVROS body FLU: forward/left/up. Do not interchange these profiles.
+# Generated from custom_world.yaml by Pegasus camera_rig_calibration.py.
+# T_imu_cam maps camera optical coordinates into the IMU measurement frame:
+# p_imu = R_camera_to_imu * p_camera + position_camera_in_imu.
+# cam0 = physical left; cam1 = physical right; baseline = 0.10 m.
+# Intrinsics use the rig's current defaults (75x62 degree FOV at VGA).
+# These raw rendered pinhole images have zero distortion; use their K, not rectified P.
+# Camera positions include the +/- 0.05 m offsets from the rig center.
+# Both streams share acquisition time; nominal camera-to-IMU shift is zero.
+cam0:
+  T_imu_cam: [[0.0, -1.0, 0.0, 0.3], [-1.0, 0.0, 0.0, 0.1], [0.0, 0.0, -1.0, -0.025], [0.0, 0.0, 0.0, 1.0]]
+  cam_overlaps: [1]
+  camera_model: pinhole
+  distortion_model: radtan
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  intrinsics: [417.0321193091858, 399.4270757641243, 320.0, 240.0]
+  resolution: [640, 480]
+  timeshift_cam_imu: 0.0
+  rostopic: stereo_camera_nadir/left/image_raw
+cam1:
+  T_imu_cam: [[0.0, -1.0, 0.0, 0.3], [-1.0, 0.0, 0.0, 0.0], [0.0, 0.0, -1.0, -0.025], [0.0, 0.0, 0.0, 1.0]]
+  cam_overlaps: [0]
+  camera_model: pinhole
+  distortion_model: radtan
+  distortion_coeffs: [0.0, 0.0, 0.0, 0.0]
+  intrinsics: [417.0321193091858, 399.4270757641243, 320.0, 240.0]
+  resolution: [640, 480]
+  timeshift_cam_imu: 0.0
+  rostopic: stereo_camera_nadir/right/image_raw

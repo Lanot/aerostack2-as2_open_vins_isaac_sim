@@ -6,6 +6,15 @@ colcon build --symlink-install \
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 rviz:=true use_sim_time:=true
 
+For PX4, your launch file already selects the default stereo profile:
+ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
+  namespace:=drone0 use_sim_time:=true
+
+For ArduPilot/MAVROS with FLU :
+ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
+  namespace:=drone0 use_sim_time:=true \
+  config_path:=/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/stereo/estimator_config_ardupilot.yaml
+
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 \
   config_path:=/absolute/path/to/estimator_config.yaml

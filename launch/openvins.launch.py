@@ -149,8 +149,8 @@ def generate_launch_description():
         FindPackageShare('as2_open_vins_isaac_sim'),
         'config',
         'quad-iris',
-        'mono',
-        'estimator_config.yaml',
+        'stereo',
+        'estimator_config_px4.yaml',
     ])
 
     default_rviz_config = PathJoinSubstitution([
@@ -188,7 +188,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'gps',
-            default_value='true',
+            default_value='false',
             description='Publish GPS ENU TF and path_gps from sensors/gps.',
         ),
         Node(
