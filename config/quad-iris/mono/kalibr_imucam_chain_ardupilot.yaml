@@ -16,7 +16,10 @@ cam0:
   intrinsics: [457.0073547363281, 457.0073547363281, 320.0, 240.0]
   resolution: [640, 480]
   timeshift_cam_imu: 0.0
+
   rostopic: camera_nadir/color/image_raw
+  #rostopic: stereo_camera_nadir/left/image_raw
+
   # Columns are optical +X right, +Y down, +Z forward expressed in IMU axes.
   T_imu_cam:
     - [0.0, -1.0, 0.0, 0.3]
