@@ -1,8 +1,7 @@
 https://discuss.px4.io/t/publishing-vio-data-to-fmu-in-vehicle-visual-odometry-in-ros-2-python/45536
 https://docs.modalai.com/voxl-open-vins-pipes/
 
-colcon build --symlink-install \
-  --packages-select as2_open_vins_isaac_sim project_pegasus_isaac_sim
+colcon build --symlink-install --packages-select as2_open_vins_isaac_sim
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 rviz:=true use_sim_time:=true
 

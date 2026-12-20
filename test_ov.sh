@@ -13,7 +13,8 @@ echo
 
 # PX4 DDS bridge: FRD IMU samples.
 #or
-# ArduPilot through MAVROS: FLU IMU samples. Run instead of the PX4 command.
+# ArduPilot through MAVROS: FLU IMU samples.
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
-  namespace:=drone0 use_sim_time:=true \
-  config_path:=$config_path
+  namespace:=drone0 \
+  config_path:=$config_path \
+  use_sim_time:=true
