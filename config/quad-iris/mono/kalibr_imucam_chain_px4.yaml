@@ -6,8 +6,14 @@
 # p_imu = R_camera_to_imu * p_camera + camera_position_in_imu.
 # IMU origin is assumed to coincide with the simulated body origin.
 # This is a standalone mono camera: no stereo half-baseline offset.
-
 cam0:
+  T_imu_cam:
+    - [-0.000000000, -1.000000000, 0.000000000, 0.300000000]
+    - [1.000000000, -0.000000000, 0.000000000, -0.050000000]
+    - [0.000000000, 0.000000000, 1.000000000, 0.025000000]
+    - [0.000000000, 0.000000000, 0.000000000, 1.000000000]
+  timeshift_cam_imu: -0.050520700
+
   cam_overlaps: []
   camera_model: pinhole
   distortion_model: radtan
@@ -15,14 +21,6 @@ cam0:
   # Preserve the mono CameraInfo K (70-degree horizontal field of view).
   intrinsics: [457.0073547363281, 457.0073547363281, 320.0, 240.0]
   resolution: [640, 480]
-  timeshift_cam_imu: 0.0
 
   rostopic: camera_nadir/color/image_raw
   #rostopic: stereo_camera_nadir/left/image_raw
-
-  # Columns are optical +X right, +Y down, +Z forward expressed in IMU axes.
-  T_imu_cam:
-    - [0.0, -1.0, 0.0, 0.3]
-    - [1.0, 0.0, 0.0, -0.05]
-    - [0.0, 0.0, 1.0, 0.025]
-    - [0.0, 0.0, 0.0, 1.0]

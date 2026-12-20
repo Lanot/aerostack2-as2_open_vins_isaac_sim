@@ -11,32 +11,19 @@ Prepared from the current declaration in
   These are the current rig code defaults, not the old monocular 457 px focal length.
   The actual CameraInfo K should agree. Do not replace raw K with rectified P.
 
-## Files and autopilot selection
+## PX4 odometry and calibration
 
-| Main estimator | IMU configuration | Measurement axes | Camera calibration |
-| --- | --- | --- | --- |
-| `estimator_config_px4.yaml` | `kalibr_imu_chain_px4.yaml` | FRD | `kalibr_imucam_chain_px4.yaml` |
-| `estimator_config_ardupilot.yaml` | `kalibr_imu_chain_ardupilot.yaml` | FLU | `kalibr_imucam_chain_ardupilot.yaml` |
+The PX4 estimator uses `estimator_config.yaml`, `kalibr_imu_chain.yaml` and
+`kalibr_imucam_chain_px4.yaml`. The IMU bridge publishes PX4 body FRD samples
+on `bridge/fmu/out/imu`. Its `update_rate` setting is descriptive. OpenVINS
+uses the message timestamps. For MAVROS FLU data, use a separate estimator
+configuration referencing `kalibr_imucam_chain_ardupilot.yaml` instead.
 
-Both profiles use the same IMU topic; the selected autopilot determines its axes:
-
-- PX4: `bridge/fmu/out/imu`, converted from `fmu/out/vehicle_imu`.
-- ArduPilot/MAVROS: `bridge/fmu/out/imu`, relayed from `mavros/imu/data_raw`.
-
-Both bridge outputs are `sensor_msgs/msg/Imu`. The old shared stereo
-`kalibr_imu_chain.yaml` is replaced by the two files above. Custom main configs
-that referenced that stereo file should select the matching new IMU chain.
-The mono configuration directory has its own IMU chain and is unaffected.
-Your aerostack2.yaml publishes this shared output topic. Select the
-profile by the actual measurement axes, not just a topic or frame_id string.
-The identity T_i_b does not rotate the messages. Axis differences are encoded in
-T_imu_cam. The metadata update_rate=200 does not command or resample the bridge;
-OpenVINS propagates using IMU header timestamps. Check the actual simulation-time
-rate. The preserved Pegasus noise values are a starting model; autopilot filtering
-and integration can alter the effective noise.
-
-Only one selected autopilot and its matching estimator profile should be running
-for this vehicle. The two profiles do not require two estimators simultaneously.
+For normal odometry the camera mounts and intrinsics stay fixed. The shared
+camera-to-IMU time offset starts at zero and can adapt to the PX4 sample clock.
+The 30 Hz tracker limit leaves room for rounding of the 25 Hz camera stamps.
+Run `calib_ov.sh` separately to estimate the mounts as well. Keep exported
+candidate fragments separate until checked against the rig and another flight.
 
 ## Topics and extrinsics
 
@@ -79,42 +66,27 @@ The new rig implementation already used correct quaternion ordering; these
 profiles match its +90-degree nadir mount, independently of the legacy monocular
 camera fix. Do not reuse the old mono extrinsics or their image-roll workaround.
 
-## Apply and build
-
-The topic update restores `bridge/fmu/out/imu` for both autopilots.
-Their separate IMU configuration files and estimator references are retained. Camera calibration, timing offsets,
-initialization parameters and nominal noise values are preserved.
-The existing setup.py glob installs all six stereo YAML files.
-
-```bash
-cd /home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim
-git apply --check ~/Downloads/openvins-shared-imu-topic.patch
-git apply ~/Downloads/openvins-shared-imu-topic.patch
-
-cd /home/tolik/workspaces/aerostack2_ws
-colcon build --packages-select as2_open_vins_isaac_sim --symlink-install
-source install/setup.bash
-```
-
 ## Run PX4
 
-```bash
-ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
-  namespace:=drone0 use_sim_time:=true \
-  config_path:=/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/stereo/estimator_config_px4.yaml
-```
-
-## Run ArduPilot/MAVROS
+From a sourced Aerostack2 workspace with Isaac Sim and the PX4 bridge running,
+start only one estimator.
 
 ```bash
-ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
-  namespace:=drone0 use_sim_time:=true \
-  config_path:=/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/stereo/estimator_config_ardupilot.yaml
+./src/as2_open_vins_isaac_sim/test_ov.sh
 ```
 
-Append `rviz:=true` if desired. RViz display topic names can still refer to the old
-monocular camera; choose the new left/right image topics manually. Configuring
-RViz is separate from estimator subscriptions and was not changed here.
+The script prints a fresh directory under `/tmp/ov-test.*` containing
+`ov_est.txt` and `ov_std.txt`. In the estimate log, columns 6–8 are the
+OpenVINS position in metres and column 18 is the time offset in seconds
+(counting from one). For a vertical climb followed by a hover, compare the
+change in column 8 with the change in altitude over the same interval.
+Inspect `/drone0/trackhist` for loss of features if the position runs away.
+
+The launch transform from `drone0/map` to `global` uses 210° for the current
+`custom_world.yaml` setup. OpenVINS initializes without an absolute heading.
+Check the alignment against horizontal motion each run. Override it with
+`test_ov.sh global_yaw:=<radians>` if needed. This rotation affects the RViz
+overlay only and cannot fix altitude drift.
 
 ## Startup and runtime checks
 
@@ -142,14 +114,3 @@ Left/right images must have compatible QoS with the subscribers and matching
 acquisition timestamps. Both header stamp timelines must agree with IMU and /clock;
 zero timeshift assumes the simulator's shared acquisition timeline is preserved.
 Do not tune extrinsic or time offset online to compensate for an incorrect bridge.
-
-## Validation performed
-
-- All six stereo YAML files opened with OpenCV FileStorage.
-- Each estimator references its own IMU chain and subscribes to the shared
-  topic declared in aerostack2.yaml; all topic names remain relative.
-- Numerical estimator parameters, nominal noise, IMU calibration, time offsets
-  and camera calibration match the previous files.
-- The setup.py stereo glob includes both new IMU chains.
-- Documentation links and clean patch application were checked.
-- Live DDS reception and VIO performance were not tested for this topic update.

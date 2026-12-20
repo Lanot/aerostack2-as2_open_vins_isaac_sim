@@ -157,16 +157,17 @@ def _launch_rviz(context):
 
 
 def _launch_ov_msckf(context):
-    config_path = LaunchConfiguration('config_path').perform(context)
-
-    # temporary_ov_msckf_config = _prepare_tmp_config_file(config_path, context)
-    #
-    # # ls -la /tmp/openvins-*.rviz
-    # ov_msckf_config_path = Path(temporary_ov_msckf_config.name)
-    #
-    # def cleanup_ov_msckf_config(_context):
-    #     ov_msckf_config_path.unlink(missing_ok=True)
-    #     return []
+    parameters = {
+        'config_path': ParameterValue(LaunchConfiguration('config_path'), value_type=str),
+        'use_sim_time': ParameterValue(LaunchConfiguration('use_sim_time'), value_type=bool),
+    }
+    log_dir = LaunchConfiguration('state_log_dir').perform(context)
+    if log_dir:
+        parameters.update({
+            'save_total_state': True,
+            'filepath_est': str(Path(log_dir) / 'ov_est.txt'),
+            'filepath_std': str(Path(log_dir) / 'ov_std.txt'),
+        })
 
     ov_msckf_node = Node(
         package='ov_msckf',
@@ -174,32 +175,12 @@ def _launch_ov_msckf(context):
         name='openvins',
         namespace=LaunchConfiguration('namespace'),
         output='screen',
-        # OpenVINS reads its own OpenCV YAML through config_path. It is not
-        # a ROS parameter-file YAML; camera count and stereo mode stay in it.
-        parameters=[{
-            #'config_path': ParameterValue(str(ov_msckf_config_path)),
-            'config_path': ParameterValue(
-                LaunchConfiguration('config_path'), value_type=str,
-            ),
-            'use_sim_time': ParameterValue(
-                LaunchConfiguration('use_sim_time'), value_type=bool,
-            ),
-        }],
+        parameters=[parameters],
     )
+    return [ov_msckf_node]
 
-    return [
-        # RegisterEventHandler(OnShutdown(
-        #     on_shutdown=[OpaqueFunction(function=cleanup_ov_msckf_config)],
-        # )),
-        # RegisterEventHandler(OnProcessExit(
-        #     target_action=ov_msckf_node,
-        #     on_exit=[OpaqueFunction(function=cleanup_ov_msckf_config)],
-        # )),
 
-        ov_msckf_node,
-    ]
-
-# Hot-Fix for AS2 + OpenVins -> RVIZ and /drone0/pathimu
+# The global frame has arbitrary yaw at initialization. This TF only aligns the display.
 def _launch_tf(context):
     namespace = LaunchConfiguration('namespace').perform(context)
 
@@ -215,7 +196,7 @@ def _launch_tf(context):
             '--z', '0',
             '--roll', '0',
             '--pitch', '0',
-            '--yaw', '3.141592653589793',  # radians: 180°
+            '--yaw', LaunchConfiguration('global_yaw'),
         ],
         parameters=[{
             'use_sim_time': ParameterValue(
@@ -242,7 +223,7 @@ def generate_launch_description():
         'config',
         'quad-iris',
         'stereo',
-        'estimator_config_px4.yaml',
+        'estimator_config.yaml',
     ])
 
 
@@ -258,6 +239,16 @@ def generate_launch_description():
             'namespace',
             default_value='drone0',
             description='Vehicle namespace matching the relative image and IMU topics.',
+        ),
+        DeclareLaunchArgument(
+            'global_yaw',
+            default_value='3.6651914',  # 210 degrees for drone0 in custom_world.yaml
+            description='Yaw of the OpenVINS global frame in the vehicle map frame, in radians.',
+        ),
+        DeclareLaunchArgument(
+            'state_log_dir',
+            default_value='',
+            description='If set, replace ov_est.txt and ov_std.txt in this directory.',
         ),
         DeclareLaunchArgument(
             'config_path',

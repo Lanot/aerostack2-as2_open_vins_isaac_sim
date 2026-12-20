@@ -1,20 +1,24 @@
 #!/bin/bash
+set -eu
 
-config_path="$AEROSTACK2_WORKSPACE/src/as2_open_vins_isaac_sim/config/quad-iris/stereo/estimator_config.yaml"
+package_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+config_path="$package_dir/config/quad-iris/mono/estimator_config.yaml"
+log_dir="$(mktemp -d /tmp/ov-test.XXXXXXXX)"
 
-echo
-echo
-echo "openvins.launch.py config file "
-echo $config_path
-echo
-echo
+echo ""
+echo ""
+echo "OpenVINS odometry logs in $log_dir"
+echo ""
+echo ""
 
-# ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 rviz:=true use_sim_time:=true
-
-# PX4 DDS bridge: FRD IMU samples.
-#or
-# ArduPilot through MAVROS: FLU IMU samples.
-ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
+exec ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
   namespace:=drone0 \
-  config_path:=$config_path \
-  use_sim_time:=true
+  config_path:="$config_path" \
+  state_log_dir:="$log_dir" \
+  use_sim_time:=true "$@"
+
+echo ""
+echo ""
+echo "OpenVINS odometry logs in $log_dir"
+echo ""
+echo ""

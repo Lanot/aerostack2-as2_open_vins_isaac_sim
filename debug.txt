@@ -58,8 +58,12 @@ wc -l /tmp/ov_calib_est.txt /tmp/ov_calib_std.txt
 4. Export the final calibration from your `aerostack2_ws` directory:
 
 ```
+
+# #Sample OpenVINS odometry logs in /tmp/ov-test.4Xm2E142
+# OpenVINS odometry logs in /tmp/ov_calib_est.txt
+
 python3 src/as2_open_vins_isaac_sim/scripts/export_online_calibration.py \
-  /tmp/ov_calib_est.txt > online_calibration_candidate.yaml
+  /tmp/ov_calib_est.txt > src/as2_open_vins_isaac_sim/config/quad-iris/mono/online_calibration_candidate_px4.yaml
 ```
 
 5. Inspect the result:

@@ -15,11 +15,12 @@ integration: "rk4" # discrete, rk4, analytical (if rk4 or analytical used then a
 use_stereo: true # Joint left/right stereo tracking and shared feature IDs.
 max_cameras: 2 # cam0 = left; cam1 = right.
 
-calib_cam_extrinsics: true # if the transform between camera and IMU should be optimized R_ItoC, p_CinI
+# Keep the simulated mount fixed for odometry. calib_ov.sh enables online calibration.
+calib_cam_extrinsics: false # if the transform between camera and IMU should be optimized R_ItoC, p_CinI
 calib_cam_intrinsics: false # if camera intrinsics should be optimized (focal, center, distortion)
-calib_cam_timeoffset: true # if timeoffset between camera and IMU should be optimized
+calib_cam_timeoffset: false # Estimate the shared PX4-to-camera timing correction from a zero initial offset.
 calib_imu_intrinsics: false # if imu intrinsics should be calibrated (rotation and skew-scale matrix)
-calib_imu_g_sensitivity: true # if gyroscope gravity sensitivity (Tg) should be calibrated
+calib_imu_g_sensitivity: false # if gyroscope gravity sensitivity (Tg) should be calibrated
 
 max_clones: 11 # how many clones in the sliding window
 max_slam: 50 # number of features in our state vector
@@ -95,7 +96,7 @@ grid_x: 5 # extraction sub-grid count for horizontal direction (uniform tracking
 grid_y: 5 # extraction sub-grid count for vertical direction (uniform tracking)
 min_px_dist: 10 # distance between features (features near each other provide less information), permits denser feature coverage
 knn_ratio: 0.70 # descriptor knn threshold for the top two descriptor matches
-track_frequency: 25.0 # Matches the declared camera acquisition rate.
+track_frequency: 30.0 # Rate limit above 25 Hz avoids rejecting frames rounded just below 40 ms.
 
 downsample_cameras: false # will downsample image in half if true
 num_opencv_threads: 4 # -1: auto, 0-1: serial, >1: number of threads
