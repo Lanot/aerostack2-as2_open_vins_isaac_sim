@@ -644,39 +644,47 @@ The offset describes measurement timestamp alignment, not message arrival latenc
 
 ### 3. Run OpenVINS with calibration logging
 
-The inspected OpenVINS version can record the complete estimated state, including camera extrinsics and time offset.
-
-After sourcing ROS and your OpenVINS workspace:
+For the quad-iris PX4 stereo profile, start Isaac Sim and the PX4 IMU bridge. Source ROS 2 and the OpenVINS workspace. From the Aerostack2 workspace root, run one estimator using the [calibration script](../calib_ov.sh).
 
 ```bash
-ros2 run ov_msckf run_subscribe_msckf --ros-args \
-  -p config_path:="$HOME/openvins-config/isaac_sim/estimator_config.yaml" \
-  -p max_cameras:=1 \
-  -p use_stereo:=false \
-  -p use_sim_time:=true \
-  -p save_total_state:=true \
-  -p filepath_est:=/tmp/ov_calib_est.txt \
-  -p filepath_std:=/tmp/ov_calib_std.txt
+cd ~/workspaces/aerostack2_ws
+./src/as2_open_vins_isaac_sim/calib_ov.sh
 ```
 
-Adjust `config_path` to the actual directory. This example uses one camera. Start the simulator separately with the intended image and IMU topics enabled. The state logs begin receiving useful estimates after initialization.
+The script defaults to `/drone0`. For another vehicle, pass its name as the first argument, e.g. `./src/as2_open_vins_isaac_sim/calib_ov.sh drone1`. The three sensor names in the chain files are relative. A direct `ros2 run` needs `--ros-args -r __ns:=/drone0` to match the project launch. Look for `Publishing: /drone0/poseimu` at startup. OpenVINS prints the input names before namespace resolution.
+
+In another sourced terminal, check the resolved subscriptions and samples.
+
+```bash
+ros2 node info /drone0/run_subscribe_msckf
+ros2 topic echo /drone0/bridge/fmu/out/imu --once --field header.stamp
+ros2 topic echo /drone0/stereo_camera_nadir/left/image_raw --once --field header.stamp
+ros2 topic echo /drone0/stereo_camera_nadir/right/image_raw --once --field header.stamp
+```
+
+Both image streams must form timestamped stereo pairs. IMU stamps must advance past the image stamps after the time offset correction. In this PX4 setup the bridge uses `VehicleImu.timestamp_sample`. Compare its time base with the images, especially if the simulator and PX4 started separately. If a stream is missing, inspect its publishers and QoS with `ros2 topic info -v <topic>`.
 
 | File | Contents |
 |---|---|
 | `/tmp/ov_calib_est.txt` | Estimated state, including camera geometry and time offset |
 | `/tmp/ov_calib_std.txt` | Estimated parameter uncertainties |
 
-The inspected source opens these output files as fresh logs, so use different paths when you need to retain earlier runs.
-
-Local implementation reference:
-
-```text
-/home/tolik/workspaces/ros2_ws/src/open_vins/ov_msckf/src/ros/ROSVisualizerHelper.cpp
-```
+OpenVINS replaces both logs at startup. Set `OV_LOG_DIR` to a different directory to retain a previous run. A header alone means logging opened, but no initialized state has been written. The [ROS 2 visualizer](https://github.com/rpng/open_vins/blob/master/ov_msckf/src/ros/ROS2Visualizer.cpp) writes rows only after initialization and a state update.
 
 ### 4. Use motion that reveals the calibration
 
-Initialize first, then perform gentle motion with textured scenery visible:
+Keep the simulated rig still for about three seconds of simulation time with textured ground visible in both cameras. Then start a short, distinct acceleration that moves features across the images. With `try_zupt: false` and a two-second initialization window, the static initializer waits for a transition from rest to motion. Waiting at rest for initialization can stall here.
+
+Check the console and logs as the simulator runs.
+
+| Observation | What to check |
+|---|---|
+| No `[TIME]` or `[init]` messages after spinning starts | Verify the namespace, active publishers, QoS and sensor timestamps in step 3. |
+| `not enough feats` | Check that both cameras see textured ground in focus. |
+| `no accel jerk detected` | Start moving after the stationary interval. |
+| `[init]: successful initialization` | Keep streaming. Run `wc -l /tmp/ov_calib_{est,std}.txt` twice and verify both counts grow past one. |
+
+Once rows are accumulating, vary the simulated motion while keeping the ground in view.
 
 - Translate forward/backward and sideways.
 - Change altitude.
@@ -689,7 +697,7 @@ Use the simulator to establish the procedure before using online estimates in ph
 
 ### 5. Export the current estimate with Python
 
-Save the following code as `export_online_calibration.py`. It reads the latest complete estimated-state row and prints the camera-to-IMU transform and time offset for every configured camera.
+Use the included [export_online_calibration.py](../scripts/export_online_calibration.py) once the estimate log contains data. It reads the latest complete estimated-state row and prints the camera-to-IMU transform and time offset for every configured camera.
 
 The exporter matches the state-log layout in the inspected local OpenVINS source. Recheck the layout after changing OpenVINS versions. The relevant fields use zero-based indices:
 
@@ -703,72 +711,17 @@ The exporter matches the state-log layout in the inspected local OpenVINS source
 
 OpenVINS stores its internal extrinsic rotation using the JPL quaternion convention and stores the IMU position expressed in the camera frame. The script converts both into `T_imu_cam`. Treating the logged quaternion as an ordinary Hamilton quaternion for the same rotation would produce the wrong transform.
 
-```python
-from pathlib import Path
-import sys
-import numpy as np
-
-def latest_row(path):
-    # Ignore comments and any unfinished row being appended by OpenVINS.
-    lines = Path(path).read_text().splitlines(keepends=True)
-    for line in reversed(lines):
-        if not line.endswith("\n") or not line.strip() or line.lstrip().startswith("#"):
-            continue
-        try:
-            a = np.array([float(x) for x in line.split()])
-        except ValueError:
-            continue
-        if len(a) < 19 or not np.isfinite(a).all():
-            continue
-        n = int(a[18])
-        if n >= 1 and a[18] == n and len(a) >= 19 + 15*n:
-            return a, n
-    raise RuntimeError("No complete OpenVINS state row found")
-
-def camera_to_imu(q_jpl, p_imu_in_cam):
-    q = np.asarray(q_jpl, dtype=float)
-    norm = np.linalg.norm(q)
-    if norm < 1e-12:
-        raise ValueError("Invalid calibration quaternion")
-    x, y, z, w = q / norm
-    v = np.array([x, y, z])
-    S = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
-    # OpenVINS uses JPL quaternions for its internal IMU-to-camera rotation.
-    R_itoC = (2*w*w - 1)*np.eye(3) - 2*w*S + 2*np.outer(v, v)
-    T = np.eye(4)
-    T[:3, :3] = R_itoC.T
-    T[:3, 3] = -R_itoC.T @ p_imu_in_cam
-    return T
-
-def export(path):
-    row, n = latest_row(path)
-    print(f"# Candidate estimate at IMU time {row[0]:.6f} s")
-    for i in range(n):
-        start = 19 + 15*i
-        q = row[start+8:start+12]
-        p = row[start+12:start+15]
-        T = camera_to_imu(q, p)
-        print(f"cam{i}:")
-        print("  T_imu_cam:")
-        for values in T:
-            print("    - [" + ", ".join(f"{v:.9f}" for v in values) + "]")
-        print(f"  timeshift_cam_imu: {row[17]:.9f}")
-
-if __name__ == "__main__":
-    export(sys.argv[1])
-```
-
-Run it while OpenVINS is operating:
+From the Aerostack2 workspace root, preview the result while OpenVINS is running or after stopping it.
 
 ```bash
-python3 export_online_calibration.py /tmp/ov_calib_est.txt
+python3 src/as2_open_vins_isaac_sim/scripts/export_online_calibration.py /tmp/ov_calib_est.txt
 ```
 
-To save a candidate YAML fragment:
+To save a candidate YAML fragment, use the estimate log from the same run. Substitute the chosen log directory if you set `OV_LOG_DIR`.
 
 ```bash
-python3 export_online_calibration.py /tmp/ov_calib_est.txt \
-  > online_calibration_candidate.yaml
+python3 src/as2_open_vins_isaac_sim/scripts/export_online_calibration.py /tmp/ov_calib_est.txt \
+  > online_calibration_candidate_px4.yaml
 ```
 
 The script ignores an incomplete final row while OpenVINS is appending data. Its quaternion/transform conversion and two-camera handling were checked with synthetic data. It has not been validated against a completed flight in this project.

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-config_path="/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/stereo/estimator_config.yaml"
+config_path="$AEROSTACK2_WORKSPACE/src/as2_open_vins_isaac_sim/config/quad-iris/stereo/estimator_config.yaml"
 
 echo
 echo
