@@ -13,7 +13,7 @@ Prepared from the current declaration in
 
 ## PX4 odometry and calibration
 
-The PX4 estimator uses `estimator_config.yaml`, `kalibr_imu_chain.yaml` and
+The PX4 estimator uses `estimator_config_px4.yaml`, `kalibr_imu_chain.yaml` and
 `kalibr_imucam_chain_px4.yaml`. The IMU bridge publishes PX4 body FRD samples
 on `bridge/fmu/out/imu`. Its `update_rate` setting is descriptive. OpenVINS
 uses the message timestamps. For MAVROS FLU data, use a separate estimator
@@ -107,7 +107,7 @@ ros2 topic info -v /drone0/stereo_camera_nadir/left/image_raw
 ros2 topic info -v /drone0/stereo_camera_nadir/right/image_raw
 
 ros2 run project_pegasus_isaac_sim check_camera_rig.py \
-  --namespace drone0 --camera stereo_camera_nadir --mode stereo --baseline 0.10
+  --namespace drone0 --camera stereo_camera_nadir --mode quad-iris-stereo --baseline 0.10
 ```
 
 Left/right images must have compatible QoS with the subscribers and matching

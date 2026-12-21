@@ -21,9 +21,8 @@ setup(
 
         # quad-iris
         ('share/' + package_name + '/meshes', glob('meshes/*.dae')),
-        ('share/' + package_name + '/config/quad-iris', glob('config/quad-iris/*.yaml')),
-        ('share/' + package_name + '/config/quad-iris/mono', glob('config/quad-iris/mono/*.yaml')),
-        ('share/' + package_name + '/config/quad-iris/stereo', glob('config/quad-iris/stereo/*.yaml')),
+        ('share/' + package_name + '/config/quad-iris-mono', glob('config/quad-iris-mono/*.yaml')),
+        ('share/' + package_name + '/config/quad-iris-stereo', glob('config/quad-iris-stereo/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,

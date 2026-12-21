@@ -100,7 +100,7 @@ downsample_cameras: false # will downsample image in half if true
 num_opencv_threads: 4 # -1: auto, 0-1: serial, >1: number of threads
 histogram_method: "HISTOGRAM" # NONE, HISTOGRAM, CLAHE
 
-# See: open_vins/config/kaist/estimator_config.yaml
+# See: open_vins/config/kaist/estimator_config_px4.yaml
 #fi_min_dist: 0.25
 #fi_max_dist: 150.0
 #fi_max_baseline: 200
@@ -132,4 +132,4 @@ use_mask: false
 # imu and camera spacial-temporal
 # imu config should also have the correct noise values
 relative_config_imu: "kalibr_imu_chain.yaml"
-relative_config_imucam: "kalibr_imucam_chain_px4.yaml"
+relative_config_imucam: "kalibr_imucam_chain_ardupilot.yaml"

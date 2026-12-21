@@ -12,7 +12,7 @@ verbosity: "DEBUG" # ALL, DEBUG, INFO, WARNING, ERROR, SILENT
 
 use_fej: true # if first-estimate Jacobians should be used (enable for good consistency)
 integration: "rk4" # discrete, rk4, analytical (if rk4 or analytical used then analytical covariance propagation is used)
-use_stereo: true # Joint left/right stereo tracking and shared feature IDs.
+use_stereo: true # Joint left/right quad-iris-stereo tracking and shared feature IDs.
 max_cameras: 2 # cam0 = left; cam1 = right.
 
 # Keep the simulated mount fixed for odometry. calib_ov.sh enables online calibration.
@@ -102,7 +102,7 @@ downsample_cameras: false # will downsample image in half if true
 num_opencv_threads: 4 # -1: auto, 0-1: serial, >1: number of threads
 histogram_method: "HISTOGRAM" # NONE, HISTOGRAM, CLAHE
 
-# See: open_vins/config/kaist/estimator_config.yaml
+# See: open_vins/config/kaist/estimator_config_px4.yaml
 #fi_min_dist: 0.25
 #fi_max_dist: 150.0
 #fi_max_baseline: 200

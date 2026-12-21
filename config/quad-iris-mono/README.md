@@ -47,7 +47,7 @@ here is supplied by MAVROS.
 
 The folder follows the stereo naming pattern: two estimator files, two camera
 chains, one shared IMU chain, and this README. The old generic
-`estimator_config.yaml` and `kalibr_imucam_chain.yaml` are replaced by the explicit
+`estimator_config_px4.yaml` and `kalibr_imucam_chain.yaml` are replaced by the explicit
 per-autopilot files. The package's existing setup.py mono glob installs all five
 YAML files; no setup.py or launch implementation change is required.
 
@@ -119,8 +119,8 @@ nadir camera becomes occluded or produces black frames on landing.
 
 ```bash
 cd /home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim
-git apply --check ~/Downloads/openvins-mono-autopilot-profiles.patch
-git apply ~/Downloads/openvins-mono-autopilot-profiles.patch
+git apply --check ~/Downloads/openvins-quad-iris-mono-autopilot-profiles.patch
+git apply ~/Downloads/openvins-quad-iris-mono-autopilot-profiles.patch
 
 cd /home/tolik/workspaces/aerostack2_ws
 colcon build --packages-select as2_open_vins_isaac_sim --symlink-install
@@ -135,7 +135,7 @@ configuration explicitly. For PX4:
 ```bash
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
   namespace:=drone0 use_sim_time:=true \
-  config_path:=/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/mono/estimator_config_px4.yaml
+  config_path:=/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/quad-iris-mono/estimator_config_px4.yaml
 ```
 
 For ArduPilot/MAVROS:
@@ -143,7 +143,7 @@ For ArduPilot/MAVROS:
 ```bash
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py \
   namespace:=drone0 use_sim_time:=true \
-  config_path:=/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/mono/estimator_config_ardupilot.yaml
+  config_path:=/home/tolik/workspaces/aerostack2_ws/src/as2_open_vins_isaac_sim/config/quad-iris/quad-iris-mono/estimator_config_ardupilot.yaml
 ```
 
 Append `rviz:=true` if desired. The namespace resolves input topics to
